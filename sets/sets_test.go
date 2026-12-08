@@ -1,11 +1,14 @@
 package sets
 
 import (
+	"cmp"
 	"encoding/json"
+	"maps"
 	"reflect"
+	"slices"
 	"testing"
 
-	"golang.org/x/exp/maps"
+	"github.com/fluhus/gostuff/snm"
 )
 
 func TestJSON(t *testing.T) {
@@ -75,4 +78,26 @@ func TestJSON_map(t *testing.T) {
 	if !reflect.DeepEqual(input, got) {
 		t.Fatalf("Unmarshal(%q)=%v, want %v", j, got, want)
 	}
+}
+
+func TestBasics(t *testing.T) {
+	elems := []int{2, 3, 5, 7}
+	s := Of(elems...)
+	if !slices.Equal(toSlice(s), elems) {
+		t.Fatalf("Of(%v)=%v, want %v", elems, s, elems)
+	}
+
+	s.Add(13, 11)
+	if !slices.Equal(toSlice(s), []int{2, 3, 5, 7, 11, 13}) {
+		t.Fatalf("Of(%v)=%v, want %v", elems, s, elems)
+	}
+
+	s.Remove(3, 7, 8)
+	if !slices.Equal(toSlice(s), []int{2, 5, 11, 13}) {
+		t.Fatalf("Of(%v)=%v, want %v", elems, s, elems)
+	}
+}
+
+func toSlice[T cmp.Ordered](s Set[T]) []T {
+	return snm.Sorted(slices.Collect(maps.Keys(s)))
 }
