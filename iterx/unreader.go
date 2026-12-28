@@ -84,6 +84,7 @@ func (r *Unreader[T]) nextGroup(sameGroup func(T, T) bool) (iter.Seq[T], bool) {
 	}
 	return func(yield func(T) bool) {
 		if !yield(firstT) {
+			r.stop()
 			return
 		}
 		for {

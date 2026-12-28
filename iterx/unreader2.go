@@ -90,6 +90,7 @@ func (r *Unreader2[T, S]) nextGroup(sameGroup func(T, S, T, S) bool) (iter.Seq2[
 	}
 	return func(yield func(T, S) bool) {
 		if !yield(firstT, firstS) {
+			r.stop()
 			return
 		}
 		for {
