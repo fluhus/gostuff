@@ -6,26 +6,26 @@ import "iter"
 
 // GroupByKey returns an iterator over groups, where each group is an iterator that
 // yields elements as long as keyFunc returns the same value.
-func GroupByKey[T any, K comparable](it iter.Seq[T], keyFunc func(T) K) iter.Seq[iter.Seq[T]] {
+func GroupByKey[T any, K comparable](it iter.Seq[T], keyFunc func(T) K) iter.Seq2[iter.Seq[T], K] {
 	return NewUnreader(it).GroupByKey(keyFunc)
 }
 
 // GroupByKey2 returns an iterator over groups, where each group is an iterator that
 // yields elements as long as keyFunc returns the same value.
-func GroupByKey2[T, S any, K comparable](it iter.Seq2[T, S], keyFunc func(T, S) K) iter.Seq[iter.Seq2[T, S]] {
+func GroupByKey2[T, S any, K comparable](it iter.Seq2[T, S], keyFunc func(T, S) K) iter.Seq2[iter.Seq2[T, S], K] {
 	return NewUnreader2(it).GroupByKey(keyFunc)
 }
 
 // GroupByKey returns an iterator over groups, where each group is an iterator that
 // yields elements as long as keyFunc returns the same value.
-func (r *Unreader[T]) GroupByKey[K comparable](keyFunc func(T) K) iter.Seq[iter.Seq[T]] {
-	return func(yield func(iter.Seq[T]) bool) {
+func (r *Unreader[T]) GroupByKey[K comparable](keyFunc func(T) K) iter.Seq2[iter.Seq[T], K] {
+	return func(yield func(iter.Seq[T], K) bool) {
 		for {
-			group, ok := r.nextGroupKey(keyFunc)
+			group, k, ok := r.nextGroupKey(keyFunc)
 			if !ok {
 				return
 			}
-			if !yield(group) {
+			if !yield(group, k) {
 				r.stop()
 				return
 			}
@@ -35,14 +35,14 @@ func (r *Unreader[T]) GroupByKey[K comparable](keyFunc func(T) K) iter.Seq[iter.
 
 // GroupByKey returns an iterator over groups, where each group is an iterator that
 // yields elements as long as keyFunc returns the same value.
-func (r *Unreader2[T, S]) GroupByKey[K comparable](keyFunc func(T, S) K) iter.Seq[iter.Seq2[T, S]] {
-	return func(yield func(iter.Seq2[T, S]) bool) {
+func (r *Unreader2[T, S]) GroupByKey[K comparable](keyFunc func(T, S) K) iter.Seq2[iter.Seq2[T, S], K] {
+	return func(yield func(iter.Seq2[T, S], K) bool) {
 		for {
-			group, ok := r.nextGroupKey2(keyFunc)
+			group, k, ok := r.nextGroupKey(keyFunc)
 			if !ok {
 				return
 			}
-			if !yield(group) {
+			if !yield(group, k) {
 				r.stop()
 				return
 			}
@@ -51,10 +51,11 @@ func (r *Unreader2[T, S]) GroupByKey[K comparable](keyFunc func(T, S) K) iter.Se
 }
 
 // Returns an iterator that yields elements while f(t) is equal.
-func (r *Unreader[T]) nextGroupKey[K comparable](f func(T) K) (iter.Seq[T], bool) {
+func (r *Unreader[T]) nextGroupKey[K comparable](f func(T) K) (iter.Seq[T], K, bool) {
 	firstT, ok := r.Read()
 	if !ok {
-		return nil, false
+		var k K
+		return nil, k, false
 	}
 	k := f(firstT)
 	return func(yield func(T) bool) {
@@ -76,14 +77,15 @@ func (r *Unreader[T]) nextGroupKey[K comparable](f func(T) K) (iter.Seq[T], bool
 				return
 			}
 		}
-	}, true
+	}, k, true
 }
 
 // Returns an iterator that yields elements while f(t) is equal.
-func (r *Unreader2[T, S]) nextGroupKey2[K comparable](f func(T, S) K) (iter.Seq2[T, S], bool) {
+func (r *Unreader2[T, S]) nextGroupKey[K comparable](f func(T, S) K) (iter.Seq2[T, S], K, bool) {
 	firstT, firstS, ok := r.Read()
 	if !ok {
-		return nil, false
+		var k K
+		return nil, k, false
 	}
 	k := f(firstT, firstS)
 	return func(yield func(T, S) bool) {
@@ -105,5 +107,5 @@ func (r *Unreader2[T, S]) nextGroupKey2[K comparable](f func(T, S) K) (iter.Seq2
 				return
 			}
 		}
-	}, true
+	}, k, true
 }
